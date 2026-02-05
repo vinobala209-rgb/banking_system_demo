@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Bank</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Segoe UI',sans-serif;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh;display:flex;align-items:center;justify-content:center}
+        .container{background:rgba(255,255,255,0.95);backdrop-filter:blur(10px);border-radius:20px;box-shadow:0 20px 40px rgba(0,0,0,0.1);padding:40px;max-width:450px;width:90%;text-align:center}
+        h1{color:#333;margin-bottom:30px;font-size:2em}
+        .btn{background:linear-gradient(45deg,#4CAF50,#45a049);color:white;border:none;padding:15px 30px;margin:10px;border-radius:50px;font-size:16px;font-weight:600;cursor:pointer;transition:all 0.3s;width:200px}
+        .btn:hover{transform:translateY(-3px);box-shadow:0 10px 20px rgba(76,175,80,0.3)}
+        .btn-secondary{background:linear-gradient(45deg,#2196F3,#1976D2)}
+        .btn-secondary:hover{box-shadow:0 10px 20px rgba(33,150,243,0.3)}
+        .form-group{margin:20px 0;text-align:left}
+        label{display:block;margin-bottom:8px;color:#555;font-weight:500}
+        input{width:100%;padding:15px;border:2px solid #e1e5e9;border-radius:12px;font-size:16px;transition:border-color 0.3s}
+        input:focus{outline:none;border-color:#4CAF50;box-shadow:0 0 10px rgba(76,175,80,0.1)}
+        .dashboard{display:none}
+        .balance-card{background:linear-gradient(45deg,#4CAF50,#45a049);color:white;padding:25px;border-radius:15px;margin:20px 0;font-size:24px;font-weight:700}
+        .hidden{display:none}
+        .logout-btn{background:linear-gradient(45deg,#f44336,#d32f2f);margin-top:20px}
+        .test-info{background:#fff3cd;border:1px solid #ffeaa7;border-radius:10px;padding:15px;margin:20px 0;font-size:14px}
+        .amount-input{display:none;margin:15px 0}
+    </style>
+</head>
+<body>
+    <div id="home" class="container">
+        <h1>🏦 Secure Bank</h1>
+        <div class="test-info">
+            <strong>🧪 Test Login:</strong><br>
+            Acc: <code>123456789</code> PIN: <code>1234</code> (₹15,000)<br>
+            Acc: <code>987654321</code> PIN: <code>5678</code> (₹50,000)
+        </div>
+        <button class="btn" onclick="showLogin()">Login</button>
+        <button class="btn btn-secondary" onclick="showCreate()">Create Account</button>
+    </div>
+
+    <div id="login" class="container hidden">
+        <h1>🔐 Login</h1>
+        <div class="form-group">
+            <label>Account Number</label>
+            <input type="text" id="accNo" placeholder="123456789">
+        </div>
+        <div class="form-group">
+            <label>PIN</label>
+            <input type="password" id="pin" placeholder="1234" maxlength="4">
+        </div>
+        <button class="btn" onclick="login()">Login</button>
+        <button class="btn btn-secondary" onclick="showHome()">Home</button>
+    </div>
+
+    <div id="create" class="container hidden">
+        <h1>👤 New Account</h1>
+        <div class="form-group">
+            <label>Name</label>
+            <input type="text" id="name" placeholder="Your name">
+        </div>
+        <div class="form-group">
+            <label>Deposit (₹)</label>
+            <input type="number" id="amount" placeholder="1000" min="100">
+        </div>
+        <div class="form-group">
+            <label>PIN</label>
+            <input type="password" id="newPin" placeholder="1234" maxlength="4">
+        </div>
+        <button class="btn" onclick="create()">Create</button>
+        <button class="btn btn-secondary" onclick="showHome()">Home</button>
+    </div>
+
+    <div id="dash" class="container dashboard">
+        <h1>💳 Dashboard</h1>
+        <div class="balance-card" id="balance">Balance: ₹0</div>
+        <button class="btn" onclick="depositToggle()">Deposit</button>
+        <div class="amount-input" id="depInp">
+            <input type="number" id="depAmt" placeholder="1000" min="1">
+            <button class="btn" onclick="deposit()">OK</button>
+        </div>
+        <button class="btn" onclick="withdrawToggle()">Withdraw</button>
+        <div class="amount-input" id="withInp">
+            <input type="number" id="withAmt" placeholder="500" min="1">
+            <button class="btn" onclick="withdraw()">OK</button>
+        </div>
+        <button class="btn btn-secondary" onclick="balanceCheck()">Balance</button>
+        <button class="btn logout-btn" onclick="logout()">Logout</button>
+    </div>
+
+    <script>
+        let users=JSON.parse(localStorage.getItem('users'))||{"123456789":{name:"Ravi Kumar",balance:15000,pin:"1234"},"987654321":{name:"Priya Sharma",balance:50000,pin:"5678"}};
+        let currentUser=null;
+        localStorage.setItem('users',JSON.stringify(users));
+
+        function showHome(){document.getElementById('home').classList.remove('hidden');document.getElementById('login').classList.add('hidden');document.getElementById('create').classList.add('hidden');document.getElementById('dash').style.display='none'}
+        function showLogin(){document.getElementById('home').classList.add('hidden');document.getElementById('login').classList.remove('hidden');document.getElementById('create').classList.add('hidden');document.getElementById('dash').style.display='none'}
+        function showCreate(){document.getElementById('home').classList.add('hidden');document.getElementById('login').classList.add('hidden');document.getElementById('create').classList.remove('hidden');document.getElementById('dash').style.display='none'}
+
+        function create(){
+            let name=document.getElementById('name').value,amt=parseFloat(document.getElementById('amount').value),pin=document.getElementById('newPin').value;
+            if(!name||!amt||!pin||pin.length!==4){alert('Fill all fields! PIN=4 digits');return}
+            let accNo='ACC'+Date.now().toString().slice(-6);
+            users[accNo]={name,balance:amt,pin};
+            localStorage.setItem('users',JSON.stringify(users));
+            alert(`Account: ${accNo}\nName: ${name}\nSave Account No!`);
+            showHome();document.getElementById('create').querySelectorAll('input').forEach(i=>i.value='')
+        }
+
+        function login(){
+            let accNo=document.getElementById('accNo').value,pin=document.getElementById('pin').value;
+            if(users[accNo]&&users[accNo].pin===pin){
+                currentUser=accNo;
+                document.getElementById('home').classList.add('hidden');
+                document.getElementById('login').classList.add('hidden');
+                document.getElementById('create').classList.add('hidden');
+                document.getElementById('dash').style.display='block';
+                updateBalance()
+            }else alert('Wrong! Test: 123456789/1234')
+        }
+
+        function updateBalance(){document.getElementById('balance').textContent=`Balance: ₹${users[currentUser].balance.toLocaleString()}`}
+        function depositToggle(){let i=document.getElementById('depInp');i.style.display=i.style.display==='block'?'none':'block';document.getElementById('withInp').style.display='none'}
+        function withdrawToggle(){let i=document.getElementById('withInp');i.style.display=i.style.display==='block'?'none':'block';document.getElementById('depInp').style.display='none'}
+        
+        function deposit(){
+            let amt=parseFloat(document.getElementById('depAmt').value);
+            if(amt>0){
+                users[currentUser].balance+=amt;
+                localStorage.setItem('users',JSON.stringify(users));
+                updateBalance();
+                alert(`+₹${amt.toLocaleString()} Added!`);
+                document.getElementById('depAmt').value='';
+                document.getElementById('depInp').style.display='none'
+            }
+        }
+        
+        function withdraw(){
+            let amt=parseFloat(document.getElementById('withAmt').value);
+            if(amt>users[currentUser].balance) return alert('Low Balance!');
+            if(amt>0){
+                users[currentUser].balance-=amt;
+                localStorage.setItem('users',JSON.stringify(users));
+                updateBalance();
+                alert(`-₹${amt.toLocaleString()} Withdrawn!`);
+                document.getElementById('withAmt').value='';
+                document.getElementById('withInp').style.display='none'
+            }
+        }
+
+        function balanceCheck(){updateBalance();alert('Balance Checked!')}
+        function logout(){currentUser=null;showHome()}
+    </script>
+</body>
+</html>
